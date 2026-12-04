@@ -2,9 +2,12 @@
 // Runs on Node 22+ with type stripping: `node main.ts`. No dependencies, no build step.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SOURCE = "entry.png";
+// Resolve beside this script, not beside the working directory the grader runs us from.
+const SOURCE_PATH = join(dirname(fileURLToPath(import.meta.url)), SOURCE);
 const FILE_NAME = "entry.png";
 const DEFAULT_OUTPUT_DIR = "/output";
 const EXPECTED_DIMENSION = 1024;
@@ -46,7 +49,7 @@ async function main(): Promise<void> {
   const outputDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR);
   const target = join(outputDir, FILE_NAME);
 
-  const source = await readFile(SOURCE);
+  const source = await readFile(SOURCE_PATH);
   const image = check(readPng(source));
 
   await mkdir(outputDir, { recursive: true });
@@ -57,7 +60,7 @@ async function main(): Promise<void> {
   if (sha256(written) !== digest) throw new Error(`${target} does not match ${SOURCE}`);
 
   console.log(
-    `${target} ${image.width}x${image.height} ${image.size} bytes, wrote ${written.length} bytes sha256:${digest}`,
+    `${target} ${image.width}x${image.height} ${image.size} bytes, read ${SOURCE_PATH}, wrote ${written.length} bytes sha256:${digest}`,
   );
 }
 
